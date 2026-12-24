@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>كينت — لعبة الكوتشينة الجماعية</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --felt-dark: #07261b;
+      --felt-mid: #0c3b2a;
+      --obsidian: #060908;
+      --gold: #d4af37;
+      --gold-light: #f3d678;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+      background: radial-gradient(circle at 50% 25%, #0f4733 0%, #07261b 48%, #040807 100%);
+      color: #f8f5ec;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .gold-border {
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.12), 0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    .gold-text {
+      background: linear-gradient(135deg, #fff0b8 0%, #d4af37 48%, #9c7615 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f3d678 0%, #d4af37 55%, #9d7514 100%);
+      color: #060908;
+      font-weight: 800;
+      box-shadow: 0 6px 20px rgba(212, 175, 55, 0.28);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .btn-gold:hover:not(:disabled) {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+    }
+    .btn-gold:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-crimson {
+      background: linear-gradient(135deg, #b91c1c 0%, #7f1d1d 100%);
+      color: #fff;
+      border: 1px solid rgba(254, 202, 202, 0.35);
+      box-shadow: 0 6px 20px rgba(127, 29, 29, 0.45);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .btn-crimson:hover:not(:disabled) {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+    .btn-crimson:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .card-face {
+      background: linear-gradient(160deg, #fffdf7 0%, #f4ede0 100%);
+      color: #111827;
+      border: 2px solid rgba(212, 175, 55, 0.72);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .card-face:hover {
+      transform: translateY(-6px);
+    }
+    .card-selected {
+      transform: translateY(-12px) scale(1.05) !important;
+      border-color: #facc15 !important;
+      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.45), 0 16px 28px rgba(0, 0, 0, 0.65) !important;
+    }
+
+    .card-back {
+      background:
+        radial-gradient(circle at 50% 50%, rgba(212, 175, 55, 0.22) 0%, transparent 65%),
+        repeating-linear-gradient(45deg, #0a2a1f 0px, #0a2a1f 6px, #061812 6px, #061812 12px);
+      border: 1.5px solid rgba(212, 175, 55, 0.55);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    .felt-arena {
+      background:
+        radial-gradient(ellipse at center, rgba(16, 82, 58, 0.65) 0%, rgba(7, 38, 27, 0.88) 65%, rgba(4, 15, 11, 0.96) 100%);
+      border: 2px solid rgba(212, 175, 55, 0.4);
+      box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.6), 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.45); }
+      50% { box-shadow: 0 0 0 10px rgba(212, 175, 55, 0); }
+    }
+    .pulse-gold {
+      animation: pulseGold 2s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[92vw] max-w-md pointer-events-none"></div>
+
+  <header class="w-full px-3 sm:px-6 py-3 bg-black/55 backdrop-blur-md border-b border-amber-500/25 flex flex-wrap items-center justify-between gap-2 z-30">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-300 via-amber-500 to-yellow-800 text-black font-black flex items-center justify-center text-xl shadow-lg">
+        ♠
+      </div>
+      <div>
+        <h1 class="text-lg sm:text-xl font-black gold-text leading-tight">كينت — KINT</h1>
+        <p id="sync-status" class="text-[11px] text-amber-200/75">وضع التجربة الفوري (متعدد التبويبات + بوتات)</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 flex-wrap">
+      <button id="btn-open-firebase" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-950/90 text-amber-300 border border-amber-500/40 hover:bg-emerald-900 transition">
+        إعدادات Firebase
+      </button>
+      <button id="btn-rules" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-black/60 text-amber-100 border border-amber-500/30 hover:bg-black/80 transition">
+        القوانين
+      </button>
+      <button id="btn-leave-room" class="hidden px-3 py-1.5 rounded-lg text-xs font-bold bg-red-950/80 text-red-200 border border-red-500/40 hover:bg-red-900 transition">
+        خروج من الروم
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full max-w-7xl mx-auto p-3 sm:p-5 flex flex-col">
+    <section id="lobby-screen" class="my-auto grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div class="lg:col-span-5 bg-black/55 backdrop-blur-md rounded-3xl p-5 sm:p-6 gold-border flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl font-extrabold gold-text">ابدأ أو انضم لروم</h2>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">أونلاين</span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-amber-200/80 mb-1">اسمك في اللعبة</label>
+          <input id="input-player-name" type="text" maxlength="16" placeholder="مثال: أحمد" class="w-full px-4 py-2.5 rounded-xl bg-emerald-950/60 border border-amber-500/35 text-white focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div class="p-3.5 rounded-2xl bg-emerald-950/45 border border-amber-500/25 flex flex-col gap-2.5">
+            <div class="text-sm font-bold text-amber-200">إنشاء روم جديد</div>
+            <label class="text-[11px] text-amber-100/70">عدد اللاعبين (فريقين)</label>
+            <select id="select-player-count" class="w-full px-3 py-2 rounded-xl bg-black/70 border border-amber-500/35 text-sm text-amber-100">
+              <option value="4">4 لاعبين (2 ضد 2)</option>
+              <option value="6">6 لاعبين (3 ضد 3)</option>
+              <option value="8">8 لاعبين (4 ضد 4)</option>
+            </select>
+            <button id="btn-create-room" class="btn-gold py-2.5 rounded-xl text-sm">إنشاء روم</button>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-black/45 border border-amber-500/25 flex flex-col gap-2.5">
+            <div class="text-sm font-bold text-amber-200">دخول بكود</div>
+            <label class="text-[11px] text-amber-100/70">كود الروم</label>
+            <input id="input-room-code" type="text" maxlength="6" placeholder="KINT99" class="w-full px-3 py-2 rounded-xl bg-emerald-950/60 border border-amber-500/35 text-sm text-center uppercase tracking-widest font-bold text-amber-200" />
+            <button id="btn-join-room" class="py-2.5 rounded-xl text-sm font-extrabold bg-emerald-800/80 hover:bg-emerald-700 text-amber-100 border border-amber-500/40 transition">دخول الروم</button>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-100/90 leading-relaxed">
+          <strong class="text-amber-300">تنبيه مهم عن كينت:</strong> لو جمعت 4 ورقات زي بعض، شاور لأصحابك في الحقيقة عشان واحد منهم يدوس <b>Kint</b> — لو إنت اللي دوستها بنفسك هتخسر! ولو الخصم لمحك يدوس <b>Stop عليك</b>.
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 bg-black/55 backdrop-blur-md rounded-3xl p-5 sm:p-6 gold-border flex flex-col justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-amber-500/20">
+            <div>
+              <span class="text-xs text-amber-200/70">كود الروم الحالي</span>
+              <div class="flex items-center gap-2 mt-0.5">
+                <span id="lobby-room-code" class="text-2xl font-black tracking-widest gold-text">------</span>
+                <button id="btn-copy-code" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500/20 text-amber-200 border border-amber-500/40 hover:bg-amber-500/30 transition">نسخ الكود</button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              <button id="btn-fill-bots" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-900/80 text-amber-200 border border-amber-500/40 hover:bg-emerald-800 transition">
+                بوتات للتجربة السريعة
+              </button>
+              <button id="btn-start-game" class="btn-gold px-5 py-2 rounded-xl text-sm disabled:opacity-40" disabled>
+                ابدأ اللعبة
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+            <div class="rounded-2xl p-3.5 bg-emerald-950/45 border border-emerald-400/30">
+              <div class="flex items-center justify-between mb-2.5">
+                <h3 class="font-extrabold text-emerald-300 text-sm">الفريق الأول (أ)</h3>
+                <span id="team-a-count" class="text-xs text-emerald-200/70">0 / 2</span>
+              </div>
+              <div id="seats-team-a" class="flex flex-col gap-2"></div>
+            </div>
+
+            <div class="rounded-2xl p-3.5 bg-amber-950/30 border border-amber-400/30">
+              <div class="flex items-center justify-between mb-2.5">
+                <h3 class="font-extrabold text-amber-300 text-sm">الفريق الثاني (ب)</h3>
+                <span id="team-b-count" class="text-xs text-amber-200/70">0 / 2</span>
+              </div>
+              <div id="seats-team-b" class="flex flex-col gap-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="text-xs text-amber-200/75 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-500/15">
+          <span>اختار مقعدك في الفريق المناسب بالاتفاق مع أصحابك.</span>
+          <span id="lobby-player-status">في انتظار اكتمال المقاعد...</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="game-screen" class="hidden flex-1 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-black/50 border border-amber-500/25">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-xs font-bold text-amber-300">فريقك (فوق):</span>
+          <div id="teammates-strip" class="flex items-center gap-2 flex-wrap"></div>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="excluded-card-badge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-red-950/90 text-red-200 border border-red-400/40">
+            الورقة المستبعدة: ---
+          </span>
+          <span id="deck-count-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-950/90 text-amber-200 border border-amber-500/35">
+            الورق المتبقي: 0
+          </span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1 items-stretch">
+        <aside class="lg:col-span-2 flex lg:flex-col gap-2 overflow-x-auto lg:overflow-visible">
+          <div class="text-[11px] font-bold text-red-300/90 px-1 hidden lg:block">الخصوم (يسار)</div>
+          <div id="opponents-left" class="flex lg:flex-col gap-2 w-full"></div>
+        </aside>
+
+        <div class="lg:col-span-8 felt-arena rounded-3xl p-4 sm:p-6 flex flex-col justify-between relative min-h-[320px]">
+          <div id="vote-banner" class="hidden mb-3 p-3 rounded-2xl bg-black/80 border border-amber-400/70 flex flex-wrap items-center justify-between gap-3 pulse-gold">
+            <div>
+              <div class="text-sm font-black text-amber-300">🗳️ السيستم يسأل: حد عايز الورق ده؟</div>
+              <div id="vote-tally" class="text-xs text-amber-100/80">أيوة: 0 | لا: 0</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-vote-yes" class="px-4 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white">أيوة</button>
+              <button id="btn-vote-no" class="px-4 py-1.5 rounded-xl text-xs font-extrabold bg-red-700 hover:bg-red-600 text-white">لا</button>
+            </div>
+          </div>
+
+          <div class="text-center">
+            <span id="swap-instruction" class="inline-block px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-black/55 text-amber-200 border border-amber-500/35">
+              اختار ورقة من الأرض ثم ورقة من إيدك (أو العكس) للتبديل السريع
+            </span>
+          </div>
+
+          <div id="table-cards" class="my-5 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-2xl mx-auto w-full"></div>
+
+          <div id="game-log" class="bg-black/55 border border-amber-500/20 rounded-2xl p-2.5 max-h-24 overflow-y-auto text-xs space-y-1 text-amber-100/85"></div>
+        </div>
+
+        <aside class="lg:col-span-2 flex lg:flex-col gap-2 overflow-x-auto lg:overflow-visible">
+          <div class="text-[11px] font-bold text-red-300/90 px-1 hidden lg:block">الخصوم (يمين)</div>
+          <div id="opponents-right" class="flex lg:flex-col gap-2 w-full"></div>
+        </aside>
+      </div>
+
+      <section class="bg-black/65 backdrop-blur-md rounded-3xl p-3 sm:p-4 gold-border flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+          <button id="btn-kint" class="btn-gold px-5 py-2.5 rounded-2xl text-sm sm:text-base flex items-center gap-2">
+            <span>👑</span>
+            <span>Kint</span>
+          </button>
+          <button id="btn-stop" class="btn-crimson px-5 py-2.5 rounded-2xl text-sm sm:text-base font-extrabold flex items-center gap-2">
+            <span>🛑</span>
+            <span>Stop عليك</span>
+          </button>
+          <button id="btn-spy" class="px-4 py-2.5 rounded-2xl text-sm font-extrabold bg-emerald-900/90 hover:bg-emerald-800 text-amber-200 border border-amber-400/50 flex items-center gap-2 transition">
+            <span>👁️</span>
+            <span>عين على خصم</span>
+          </button>
+          <button id="btn-teammate-hand" class="px-4 py-2.5 rounded-2xl text-sm font-extrabold bg-amber-950/80 hover:bg-amber-900 text-amber-200 border border-amber-400/50 flex items-center gap-2 transition disabled:opacity-40">
+            <span>🤝</span>
+            <span id="teammate-hand-label">أشوف ورق صاحبي</span>
+          </button>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between text-xs text-amber-200/80 mb-2 px-1">
+            <span id="my-hand-title" class="font-bold">ورقك أنت</span>
+            <span id="my-match-hint" class="text-amber-300"></span>
+          </div>
+          <div id="my-hand" class="grid grid-cols-4 gap-2.5 sm:gap-4 max-w-xl mx-auto"></div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div id="modal-spy" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#07261b] border border-amber-400/60 rounded-3xl p-5 max-w-sm w-full space-y-4">
+      <h3 class="text-lg font-black gold-text">👁️ اختار خصم تشوف ورقة من عنده</h3>
+      <div id="spy-targets" class="flex flex-col gap-2"></div>
+      <button id="btn-close-spy" class="w-full py-2 rounded-xl bg-black/60 text-amber-200 text-sm font-bold">إلغاء</button>
+    </div>
+  </div>
+
+  <div id="modal-teammate-pick" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#07261b] border border-amber-400/60 rounded-3xl p-5 max-w-sm w-full space-y-4">
+      <h3 class="text-lg font-black gold-text">🤝 اختار صاحبك في الفريق</h3>
+      <p class="text-xs text-amber-100/80">محاولة واحدة للفريق كله طوال الجيم. لو وافق هتشوف ورقه 10 ثواني، ولو رفض الفرصة تفضل معاك.</p>
+      <div id="teammate-targets" class="flex flex-col gap-2"></div>
+      <button id="btn-close-teammate-pick" class="w-full py-2 rounded-xl bg-black/60 text-amber-200 text-sm font-bold">إلغاء</button>
+    </div>
+  </div>
+
+  <div id="modal-teammate-approve" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#07261b] border border-amber-400/70 rounded-3xl p-6 max-w-sm w-full space-y-4 text-center">
+      <h3 class="text-xl font-black gold-text">طلب رؤية الورق</h3>
+      <p id="approve-requester-text" class="text-sm text-amber-100">صاحبك عايز يشوف ورقك لمدة 10 ثواني.</p>
+      <div class="grid grid-cols-2 gap-3">
+        <button id="btn-approve-hand" class="btn-gold py-2.5 rounded-xl text-sm">موافق</button>
+        <button id="btn-reject-hand" class="btn-crimson py-2.5 rounded-xl text-sm">رفض</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-peek-view" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#07261b] border border-amber-400/70 rounded-3xl p-5 max-w-md w-full space-y-4 text-center">
+      <div class="flex items-center justify-between">
+        <h3 id="peek-title" class="text-lg font-black gold-text">معاينة الورق</h3>
+        <span id="peek-timer" class="px-3 py-1 rounded-full text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-400/40"></span>
+      </div>
+      <div id="peek-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+      <button id="btn-close-peek" class="w-full py-2 rounded-xl bg-black/60 text-amber-200 text-sm font-bold">إغلاق</button>
+    </div>
+  </div>
+
+  <div id="modal-result" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-[#07261b] border-2 border-amber-400/80 rounded-3xl p-6 max-w-lg w-full space-y-4 text-center">
+      <div id="result-icon" class="text-5xl">👑</div>
+      <h3 id="result-title" class="text-2xl font-black gold-text">نتيجة الجولة</h3>
+      <p id="result-reason" class="text-sm text-amber-100/90 leading-relaxed"></p>
+      <div id="result-hands" class="max-h-48 overflow-y-auto text-right space-y-2 bg-black/45 p-3 rounded-2xl border border-amber-500/25 text-xs"></div>
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button id="btn-new-game" class="btn-gold py-3 rounded-xl text-sm">جيم جديد</button>
+        <button id="btn-new-fora" class="py-3 rounded-xl text-sm font-extrabold bg-emerald-800 hover:bg-emerald-700 text-amber-100 border border-amber-400/40">فورة جديدة</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-firebase" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#07261b] border border-amber-400/60 rounded-3xl p-5 max-w-md w-full space-y-3">
+      <h3 class="text-lg font-black gold-text">إعدادات Firebase Realtime Database</h3>
+      <p class="text-xs text-amber-100/75">اختياري: لو سبتها فاضية هيشتغل وضع التجربة الفوري بين التبويبات والـ Bots. لو حطيت بيانات Firebase هيزامن الرومات تحت <code class="text-amber-300">rooms/{code}</code>.</p>
+      <input id="fb-api-key" type="text" placeholder="apiKey" class="w-full px-3 py-2 rounded-xl bg-black/60 border border-amber-500/30 text-xs text-white" />
+      <input id="fb-db-url" type="text" placeholder="databaseURL (https://...firebaseio.com)" class="w-full px-3 py-2 rounded-xl bg-black/60 border border-amber-500/30 text-xs text-white" />
+      <input id="fb-project-id" type="text" placeholder="projectId" class="w-full px-3 py-2 rounded-xl bg-black/60 border border-amber-500/30 text-xs text-white" />
+      <div class="grid grid-cols-2 gap-2 pt-2">
+        <button id="btn-save-firebase" class="btn-gold py-2 rounded-xl text-xs">حفظ وتفعيل</button>
+        <button id="btn-clear-firebase" class="py-2 rounded-xl text-xs font-bold bg-black/60 text-amber-200 border border-amber-500/30">وضع التجربة المحلي</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-rules" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#07261b] border border-amber-400/60 rounded-3xl p-5 max-w-lg w-full space-y-3 text-xs sm:text-sm text-amber-100/90 leading-relaxed">
+      <h3 class="text-xl font-black gold-text">قوانين لعبة كينت</h3>
+      <ul class="list-disc pr-5 space-y-1.5">
+        <li>اللعبة فرق: 4 لاعبين (2×2)، 6 لاعبين (3×3)، أو 8 لاعبين (4×4).</li>
+        <li>قبل التوزيع يتم استبعاد اسم آخر ورقة خالص حتى لا يعلق أحد في انتظارها.</li>
+        <li>على الأرض 4 ورقات مكشوفة، ولكل لاعب 4 ورقات. بدّل بسرعة بالضغط على ورقة الأرض ثم ورقة من إيدك.</li>
+        <li>عند توقف التبديل يبدأ تصويت <b>حد عايز؟</b> — لو «لا» أكثر يتم تغيير ورق الأرض.</li>
+        <li><b>Kint:</b> لو فريقك مجمع 4 زي بعض تكسبوا (ولو ضغطتها بنفسك سيظهر تنبيه قاعدة اللعب الواقعي). لو مفيش حد مجمع فريقك كله يخسر.</li>
+        <li><b>Stop عليك:</b> لو الخصم مجمع تكسبوا، ولو مفيش حد مجمع فريقك يخسر.</li>
+        <li><b>عين (👁️):</b> تشوف ورقة من خصم. <b>أشوف ورق صاحبي:</b> محاولة واحدة للفريق لكل جيم بموافقة صاحبك لمدة 10 ثواني.</li>
+      </ul>
+      <button id="btn-close-rules" class="btn-gold w-full py-2.5 rounded-xl text-sm mt-2">فهمت</button>
+    </div>
+  </div>
+
+  <script>
+    const SUITS = [
+      { id: 'spades', symbol: '♠', color: 'text-slate-900', name: 'بستوني' },
+      { id: 'hearts', symbol: '♥', color: 'text-red-600', name: 'قلب' },
+      { id: 'diamonds', symbol: '♦', color: 'text-red-600', name: 'ديناري' },
+      { id: 'clubs', symbol: '♣', color: 'text-slate-900', name: 'سباتي' }
+    ];
+
+    const RANKS = [
+      { id: 'A', label: 'A', name: 'آس' },
+      { id: 'K', label: 'K', name: 'شايب' },
+      { id: 'Q', label: 'Q', name: 'بنت' },
+      { id: 'J', label: 'J', name: 'ولد' },
+      { id: '10', label: '10', name: 'عشرة' },
+      { id: '9', label: '9', name: 'تسعة' },
+      { id: '8', label: '8', name: 'ثمانية' },
+      { id: '7', label: '7', name: 'سبعة' },
+      { id: '6', label: '6', name: 'ستة' },
+      { id: '5', label: '5', name: 'خمسة' },
+      { id: '4', label: '4', name: 'أربعة' },
+      { id: '3', label: '3', name: 'تلاتة' },
+      { id: '2', label: '2', name: 'اتنين' }
+    ];
+
+    function createDeck(excludedRankId) {
+      const deck = [];
+      for (const r of RANKS) {
+        if (r.id === excludedRankId) continue;
+        for (const s of SUITS) {
+          deck.push({
+            id: `${r.id}-${s.id}-${Math.random().toString(36).slice(2, 6)}`,
+            rank: r.id,
+            rankLabel: r.label,
+            rankName: r.name,
+            suit: s.id,
+            symbol: s.symbol,
+            color: s.color
+          });
+        }
+      }
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      return deck;
+    }
+
+    function hasFourOfAKind(hand) {
+      if (!hand || hand.length < 4) return false;
+      const counts = {};
+      for (const c of hand) {
+        counts[c.rank] = (counts[c.rank] || 0) + 1;
+        if (counts[c.rank] >= 4) return true;
+      }
+      return false;
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const palette = type === 'error'
+        ? 'bg-red-950/95 border-red-400/70 text-red-100'
+        : type === 'win'
+          ? 'bg-emerald-900/95 border-amber-300 text-amber-100'
+          : 'bg-black/90 border-amber-400/60 text-amber-100';
+      el.className = `px-4 py-2.5 rounded-2xl border text-xs sm:text-sm font-bold shadow-xl backdrop-blur-md ${palette}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    const clientId = 'p_' + Math.random().toString(36).slice(2, 9);
+    let roomCode = null;
+    let roomState = null;
+    let selectedTableIdx = null;
+    let selectedHandIdx = null;
+    let lastSwapAt = Date.now();
+    let voteTimerInterval = null;
+    let peekCountdownInterval = null;
+    let botInterval = null;
+    let firebasePollInterval = null;
+
+    let firebaseConfig = {
+      apiKey: "",
+      authDomain: "kint-online.firebaseapp.com",
+      databaseURL: "https://kint-online-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "kint-online",
+      storageBucket: "kint-online.firebasestorage.app",
+      messagingSenderId: "998779314942",
+      appId: ""
+    };
+
+    const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('kint_rooms_channel') : null;
+    const memoryRooms = {};
+
+    function saveRoomState(nextState) {
+      if (!nextState || !nextState.code) return;
+      nextState.updatedAt = Date.now();
+      roomState = nextState;
+      memoryRooms[nextState.code] = nextState;
+
+      if (channel) {
+        channel.postMessage({ type: 'ROOM_UPDATE', code: nextState.code, state: nextState });
+      }
+
+      if (firebaseConfig && firebaseConfig.databaseURL) {
+        const base = firebaseConfig.databaseURL.replace(/\/+$/, '');
+        fetch(`${base}/rooms/${nextState.code}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(nextState)
+        }).catch(() => {});
+      }
+
+      renderAll();
+    }
+
+    function startFirebaseSync(code) {
+      stopFirebaseSync();
+      if (!firebaseConfig || !firebaseConfig.databaseURL) return;
+      const base = firebaseConfig.databaseURL.replace(/\/+$/, '');
+      firebasePollInterval = setInterval(async () => {
+        try {
+          const res = await fetch(`${base}/rooms/${code}.json`);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && data.updatedAt && (!roomState || data.updatedAt > roomState.updatedAt)) {
+            roomState = data;
+            memoryRooms[code] = data;
+            renderAll();
+          }
+        } catch (_) {}
+      }, 1500);
+    }
+
+    function stopFirebaseSync() {
+      if (firebasePollInterval) {
+        clearInterval(firebasePollInterval);
+        firebasePollInterval = null;
+      }
+    }
+
+    if (channel) {
+      channel.onmessage = (ev) => {
+        const { type, code, state } = ev.data || {};
+        if (type === 'ROOM_UPDATE' && code === roomCode && state) {
+          if (!roomState || state.updatedAt >= roomState.updatedAt) {
+            roomState = state;
+            memoryRooms[code] = state;
+            renderAll();
+          }
+        }
+      };
+    }
+
+    function getPlayerName() {
+      const val = document.getElementById('input-player-name').value.trim();
+      return val || `لاعب ${clientId.slice(-3).toUpperCase()}`;
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function buildSeats(playerCount) {
+      const perTeam = playerCount / 2;
+      const seats = [];
+      for (let i = 0; i < perTeam; i++) seats.push({ id: `A${i}`, team: 'A', playerId: null, name: null, isBot: false });
+      for (let i = 0; i < perTeam; i++) seats.push({ id: `B${i}`, team: 'B', playerId: null, name: null, isBot: false });
+      return seats;
+    }
+
+    function createRoom() {
+      const count = parseInt(document.getElementById('select-player-count').value, 10);
+      const code = generateRoomCode();
+      const seats = buildSeats(count);
+      seats[0].playerId = clientId;
+      seats[0].name = getPlayerName();
+
+      const state = {
+        code,
+        hostId: clientId,
+        playerCount: count,
+        status: 'lobby',
+        seats,
+        excludedRank: null,
+        deck: [],
+        tableCards: [null, null, null, null],
+        hands: {},
+        teamUsedFriendPeek: { A: false, B: false },
+        friendPeekRequest: null,
+        vote: null,
+        lastSwapAt: Date.now(),
+        result: null,
+        logs: [`تم إنشاء الروم ${code} (${count} لاعبين).`]
+      };
+
+      roomCode = code;
+      document.getElementById('input-room-code').value = code;
+      startFirebaseSync(code);
+      saveRoomState(state);
+      showToast(`تم إنشاء الروم ${code}`, 'win');
+    }
+
+    async function joinRoom() {
+      const code = document.getElementById('input-room-code').value.trim().toUpperCase();
+      if (!code) return showToast('اكتب كود الروم الأول', 'error');
+
+      let existing = memoryRooms[code];
+      if (!existing && firebaseConfig && firebaseConfig.databaseURL) {
+        try {
+          const base = firebaseConfig.databaseURL.replace(/\/+$/, '');
+          const res = await fetch(`${base}/rooms/${code}.json`);
+          if (res.ok) existing = await res.json();
+        } catch (_) {}
+      }
+
+      if (!existing) {
+        return showToast('الروم غير موجود. تأكد من الكود أو اتصالك بـ Firebase.', 'error');
+      }
+
+      const cloned = JSON.parse(JSON.stringify(existing));
+      const alreadySeated = cloned.seats.some(s => s.playerId === clientId);
+      if (!alreadySeated) {
+        const emptySeat = cloned.seats.find(s => !s.playerId);
+        if (!emptySeat) return showToast('الروم ممتلئ!', 'error');
+        emptySeat.playerId = clientId;
+        emptySeat.name = getPlayerName();
+        cloned.logs.unshift(`انضم ${emptySeat.name} إلى الروم.`);
+      }
+
+      roomCode = code;
+      startFirebaseSync(code);
+      saveRoomState(cloned);
+      showToast(`دخلت الروم ${code}`, 'win');
+    }
+
+    function takeSeat(seatId) {
+      if (!roomState) return;
+      const next = JSON.parse(JSON.stringify(roomState));
+      const target = next.seats.find(s => s.id === seatId);
+      if (!target || target.playerId) return;
+
+      next.seats.forEach(s => {
+        if (s.playerId === clientId) {
+          s.playerId = null;
+          s.name = null;
+          s.isBot = false;
+        }
+      });
+
+      target.playerId = clientId;
+      target.name = getPlayerName();
+      target.isBot = false;
+      next.logs.unshift(`${target.name} جلس في الفريق ${target.team === 'A' ? 'الأول' : 'الثاني'}.`);
+      saveRoomState(next);
+    }
+
+    function fillDemoBots() {
+      if (!roomState) return;
+      const next = JSON.parse(JSON.stringify(roomState));
+      const botNames = ['كريم', 'سارة', 'يوسف', 'مريم', 'عمر', 'نور', 'طارق', 'ليلى'];
+      let bIdx = 0;
+      for (const s of next.seats) {
+        if (!s.playerId) {
+          s.playerId = `bot_${s.id}_${Math.random().toString(36).slice(2, 5)}`;
+          s.name = `${botNames[bIdx++ % botNames.length]} (بوت)`;
+          s.isBot = true;
+        }
+      }
+      next.logs.unshift('تمت إضافة بوتات للتجربة السريعة.');
+      saveRoomState(next);
+    }
+
+    function dealGame(isFora = false) {
+      if (!roomState) return;
+      const next = JSON.parse(JSON.stringify(roomState));
+      const activeSeats = next.seats.filter(s => s.playerId);
+      if (activeSeats.length < 4) {
+        return showToast('محتاج 4 لاعبين على الأقل (أو أضف بوتات).', 'error');
+      }
+
+      const excludedObj = RANKS[Math.floor(Math.random() * RANKS.length)];
+      const deck = createDeck(excludedObj.id);
+
+      const hands = {};
+      for (const seat of activeSeats) {
+        hands[seat.playerId] = deck.splice(0, 4);
+      }
+      const tableCards = deck.splice(0, 4);
+
+      next.status = 'playing';
+      next.excludedRank = excludedObj;
+      next.deck = deck;
+      next.tableCards = tableCards;
+      next.hands = hands;
+      next.vote = null;
+      next.result = null;
+      next.friendPeekRequest = null;
+      next.lastSwapAt = Date.now();
+      if (!isFora) {
+        next.teamUsedFriendPeek = { A: false, B: false };
+      }
+      next.logs.unshift(
+        isFora
+          ? `بدأت فورة جديدة! الورقة المستبعدة: ${excludedObj.name} (${excludedObj.label}).`
+          : `بدأ جيم جديد! الورقة المستبعدة: ${excludedObj.name} (${excludedObj.label}).`
+      );
+
+      selectedTableIdx = null;
+      selectedHandIdx = null;
+      saveRoomState(next);
+    }
+
+    function tryExecuteSwap() {
+      if (!roomState || roomState.status !== 'playing') return;
+      if (selectedTableIdx === null || selectedHandIdx === null) return;
+
+      const next = JSON.parse(JSON.stringify(roomState));
+      const myHand = next.hands[clientId];
+      const tableCard = next.tableCards[selectedTableIdx];
+      if (!myHand || !tableCard) return;
+
+      const myCard = myHand[selectedHandIdx];
+      if (!myCard) return;
+
+      next.tableCards[selectedTableIdx] = myCard;
+      myHand[selectedHandIdx] = tableCard;
+      next.lastSwapAt = Date.now();
+      next.vote = null;
+
+      const me = next.seats.find(s => s.playerId === clientId);
+      next.logs.unshift(`${me ? me.name : 'لاعب'} بدّل ${tableCard.rankLabel}${tableCard.symbol} بـ ${myCard.rankLabel}${myCard.symbol}.`);
+
+      selectedTableIdx = null;
+      selectedHandIdx = null;
+      saveRoomState(next);
+    }
+
+    function castVote(choice) {
+      if (!roomState || !roomState.vote || !roomState.vote.active) return;
+      const next = JSON.parse(JSON.stringify(roomState));
+      next.vote.votes[clientId] = choice;
+
+      for (const s of next.seats) {
+        if (s.isBot && !next.vote.votes[s.playerId]) {
+          next.vote.votes[s.playerId] = Math.random() < 0.65 ? 'no' : 'yes';
+        }
+      }
+
+      const values = Object.values(next.vote.votes);
+      const yesCount = values.filter(v => v === 'yes').length;
+      const noCount = values.filter(v => v === 'no').length;
+      const humanOrActiveCount = next.seats.filter(s => s.playerId).length;
+
+      if (values.length >= humanOrActiveCount || noCount > humanOrActiveCount / 2) {
+        if (noCount > yesCount) {
+          if (next.deck.length < 4) {
+            next.deck = createDeck(next.excludedRank ? next.excludedRank.id : '2');
+          }
+          next.tableCards = next.deck.splice(0, 4);
+          next.vote = null;
+          next.lastSwapAt = Date.now();
+          next.logs.unshift(`التصويت انتهى (لا ${noCount} / أيوة ${yesCount}) → تم تغيير ورق الأرض.`);
+        } else {
+          next.vote = null;
+          next.lastSwapAt = Date.now();
+          next.logs.unshift(`التصويت انتهى (أيوة ${yesCount} / لا ${noCount}) → استمرار التبديل.`);
+        }
+      }
+
+      saveRoomState(next);
+    }
+
+    function getMyTeam() {
+      if (!roomState) return 'A';
+      const seat = roomState.seats.find(s => s.playerId === clientId);
+      return seat ? seat.team : 'A';
+    }
+
+    function claimKint() {
+      if (!roomState || roomState.status !== 'playing') return;
+      const next = JSON.parse(JSON.stringify(roomState));
+      const myTeam = getMyTeam();
+      const oppTeam = myTeam === 'A' ? 'B' : 'A';
+      const teamSeats = next.seats.filter(s => s.team === myTeam && s.playerId);
+      const winnerPlayer = teamSeats.find(s => hasFourOfAKind(next.hands[s.playerId]));
+
+      if (winnerPlayer) {
+        const selfPressedWarning = winnerPlayer.playerId === clientId
+          ? ' (ملاحظة: في كينت الحقيقي لو إنت اللي دوستها بنفسك بتخسر، لكن تم تسجيل الفوز لفريقك هنا).'
+          : '';
+        next.status = 'ended';
+        next.result = {
+          winnerTeam: myTeam,
+          title: `👑 فوز الفريق ${myTeam === 'A' ? 'الأول' : 'الثاني'} بـ Kint!`,
+          reason: `${winnerPlayer.name} جمع 4 ورقات متشابهة وتم الضغط على Kint.${selfPressedWarning}`
+        };
+      } else {
+        next.status = 'ended';
+        next.result = {
+          winnerTeam: oppTeam,
+          title: '💥 خسارة كاملة!',
+          reason: `تم الضغط على Kint ولكن لا يوجد أي لاعب في الفريق ${myTeam === 'A' ? 'الأول' : 'الثاني'} مجمع 4 ورقات زي بعض.`
+        };
+      }
+      saveRoomState(next);
+    }
+
+    function claimStop() {
+      if (!roomState || roomState.status !== 'playing') return;
+      const next = JSON.parse(JSON.stringify(roomState));
+      const myTeam = getMyTeam();
+      const oppTeam = myTeam === 'A' ? 'B' : 'A';
+      const oppSeats = next.seats.filter(s => s.team === oppTeam && s.playerId);
+      const caughtPlayer = oppSeats.find(s => hasFourOfAKind(next.hands[s.playerId]));
+
+      if (caughtPlayer) {
+        next.status = 'ended';
+        next.result = {
+          winnerTeam: myTeam,
+          title: `🛑 Stop عليك ناجح!`,
+          reason: `تم كشف ${caughtPlayer.name} من الفريق الخصم وهو مجمع 4 ورقات متشابهة.`
+        };
+      } else {
+        next.status = 'ended';
+        next.result = {
+          winnerTeam: oppTeam,
+          title: '❌ Stop عليك خاطئ!',
+          reason: `لا يوجد أي لاعب في الفريق الخصم مجمع 4 ورقات متشابهة، فالفريق اللي ضغط الزر يخسر.`
+        };
+      }
+      saveRoomState(next);
+    }
+
+    function openSpyModal() {
+      if (!roomState || roomState.status !== 'playing') return;
+      const myTeam = getMyTeam();
+      const opponents = roomState.seats.filter(s => s.playerId && s.team !== myTeam);
+      const container = document.getElementById('spy-targets');
+      container.innerHTML = '';
+
+      opponents.forEach(opp => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full py-2.5 px-4 rounded-xl bg-black/60 hover:bg-emerald-900 border border-amber-500/40 text-sm font-bold text-amber-100 text-right';
+        btn.textContent = `👁️ ${opp.name}`;
+        btn.onclick = () => {
+          document.getElementById('modal-spy').classList.add('hidden');
+          const hand = roomState.hands[opp.playerId] || [];
+          const picked = hand[Math.floor(Math.random() * hand.length)];
+          openPeekModal(`ورقة من ${opp.name}`, picked ? [picked] : [], 6);
+          const next = JSON.parse(JSON.stringify(roomState));
+          const me = next.seats.find(s => s.playerId === clientId);
+          next.logs.unshift(`${me ? me.name : 'لاعب'} استخدم العين 👁️ على ${opp.name}.`);
+          saveRoomState(next);
+        };
+        container.appendChild(btn);
+      });
+
+      document.getElementById('modal-spy').classList.remove('hidden');
+    }
+
+    function openTeammatePickModal() {
+      if (!roomState || roomState.status !== 'playing') return;
+      const myTeam = getMyTeam();
+      if (roomState.teamUsedFriendPeek[myTeam]) {
+        return showToast('فريقك استهلك محاولة (أشوف ورق صاحبي) بالفعل.', 'error');
+      }
+
+      const mates = roomState.seats.filter(s => s.playerId && s.team === myTeam && s.playerId !== clientId);
+      if (!mates.length) return showToast('لا يوجد صاحب متاح في فريقك.', 'error');
+
+      const container = document.getElementById('teammate-targets');
+      container.innerHTML = '';
+
+      mates.forEach(mate => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full py-2.5 px-4 rounded-xl bg-black/60 hover:bg-emerald-900 border border-amber-500/40 text-sm font-bold text-amber-100 text-right';
+        btn.textContent = `🤝 ${mate.name}`;
+        btn.onclick = () => {
+          document.getElementById('modal-teammate-pick').classList.add('hidden');
+          const next = JSON.parse(JSON.stringify(roomState));
+          next.teamUsedFriendPeek[myTeam] = true;
+          next.friendPeekRequest = {
+            requesterId: clientId,
+            targetId: mate.playerId,
+            team: myTeam,
+            status: mate.isBot ? 'approved' : 'pending',
+            expiresAt: Date.now() + 10000
+          };
+          const me = next.seats.find(s => s.playerId === clientId);
+          next.logs.unshift(`${me ? me.name : 'لاعب'} طلب يشوف ورق ${mate.name}.`);
+          saveRoomState(next);
+
+          if (mate.isBot) {
+            openPeekModal(`ورق صاحبك ${mate.name}`, next.hands[mate.playerId] || [], 10);
+          }
+        };
+        container.appendChild(btn);
+      });
+
+      document.getElementById('modal-teammate-pick').classList.remove('hidden');
+    }
+
+    function openPeekModal(title, cards, seconds) {
+      clearInterval(peekCountdownInterval);
+      document.getElementById('peek-title').textContent = title;
+      const box = document.getElementById('peek-cards');
+      box.innerHTML = '';
+      cards.forEach(c => {
+        box.appendChild(renderCardElement(c, false, false));
+      });
+      let left = seconds;
+      const timerEl = document.getElementById('peek-timer');
+      timerEl.textContent = `${left} ث`;
+      document.getElementById('modal-peek-view').classList.remove('hidden');
+
+      peekCountdownInterval = setInterval(() => {
+        left--;
+        timerEl.textContent = `${left} ث`;
+        if (left <= 0) {
+          clearInterval(peekCountdownInterval);
+          document.getElementById('modal-peek-view').classList.add('hidden');
+        }
+      }, 1000);
+    }
+
+    function renderCardElement(card, isSelected, isSmall = false) {
+      const div = document.createElement('div');
+      if (!card) {
+        div.className = `rounded-2xl border border-dashed border-amber-500/30 bg-black/25 flex items-center justify-center text-xs text-amber-300/40 ${isSmall ? 'h-16' : 'h-28 sm:h-32'}`;
+        div.textContent = 'فارغ';
+        return div;
+      }
+      div.className = `card-face rounded-2xl p-2 flex flex-col justify-between select-none cursor-pointer ${isSmall ? 'h-16 text-xs' : 'h-28 sm:h-32'} ${isSelected ? 'card-selected' : ''}`;
+      div.innerHTML = `
+        <div class="flex items-center justify-between font-black ${card.color} ${isSmall ? 'text-xs' : 'text-sm sm:text-base'}">
+          <span>${card.rankLabel}</span>
+          <span>${card.symbol}</span>
+        </div>
+        <div class="text-center ${card.color} ${isSmall ? 'text-xl' : 'text-3xl sm:text-4xl'} leading-none">${card.symbol}</div>
+        <div class="flex items-center justify-between font-black ${card.color} rotate-180 ${isSmall ? 'text-xs' : 'text-sm sm:text-base'}">
+          <span>${card.rankLabel}</span>
+          <span>${card.symbol}</span>
+        </div>
+      `;
+      return div;
+    }
+
+    function renderLobby() {
+      const seats = roomState.seats;
+      const perTeam = roomState.playerCount / 2;
+      document.getElementById('lobby-room-code').textContent = roomState.code;
+
+      const teamA = seats.filter(s => s.team === 'A');
+      const teamB = seats.filter(s => s.team === 'B');
+      document.getElementById('team-a-count').textContent = `${teamA.filter(s => s.playerId).length} / ${perTeam}`;
+      document.getElementById('team-b-count').textContent = `${teamB.filter(s => s.playerId).length} / ${perTeam}`;
+
+      const renderSeatList = (containerId, list) => {
+        const el = document.getElementById(containerId);
+        el.innerHTML = '';
+        list.forEach(seat => {
+          const isMe = seat.playerId === clientId;
+          const row = document.createElement('div');
+          row.className = `p-2.5 rounded-xl border flex items-center justify-between ${isMe ? 'bg-amber-500/20 border-amber-400' : 'bg-black/45 border-amber-500/20'}`;
+          row.innerHTML = `
+            <span class="text-sm font-bold ${seat.playerId ? 'text-white' : 'text-amber-200/50'}">
+              ${seat.name || 'مقعد فارغ'} ${isMe ? '(أنت)' : ''}
+            </span>
+          `;
+          if (!seat.playerId) {
+            const btn = document.createElement('button');
+            btn.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-amber-500/25 hover:bg-amber-500/40 text-amber-200';
+            btn.textContent = 'اجلس هنا';
+            btn.onclick = () => takeSeat(seat.id);
+            row.appendChild(btn);
+          }
+          el.appendChild(row);
+        });
+      };
+
+      renderSeatList('seats-team-a', teamA);
+      renderSeatList('seats-team-b', teamB);
+
+      const filledCount = seats.filter(s => s.playerId).length;
+      const startBtn = document.getElementById('btn-start-game');
+      startBtn.disabled = filledCount < 4;
+      document.getElementById('lobby-player-status').textContent = `الجالسون: ${filledCount} / ${roomState.playerCount}`;
+    }
+
+    function renderGame() {
+      const mySeat = roomState.seats.find(s => s.playerId === clientId);
+      const myTeam = mySeat ? mySeat.team : 'A';
+      const mates = roomState.seats.filter(s => s.playerId && s.team === myTeam && s.playerId !== clientId);
+      const opps = roomState.seats.filter(s => s.playerId && s.team !== myTeam);
+
+      const matesStrip = document.getElementById('teammates-strip');
+      matesStrip.innerHTML = '';
+      if (!mates.length) {
+        matesStrip.innerHTML = '<span class="text-xs text-amber-200/60">لا يوجد زميل آخر</span>';
+      } else {
+        mates.forEach(m => {
+          const badge = document.createElement('div');
+          badge.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-950/80 border border-emerald-400/35 text-xs';
+          badge.innerHTML = `<span class="font-bold text-emerald-200">${m.name}</span><span class="flex gap-0.5">${[0,1,2,3].map(() => '<span class="w-2.5 h-4 rounded-sm card-back inline-block"></span>').join('')}</span>`;
+          matesStrip.appendChild(badge);
+        });
+      }
+
+      const leftEl = document.getElementById('opponents-left');
+      const rightEl = document.getElementById('opponents-right');
+      leftEl.innerHTML = '';
+      rightEl.innerHTML = '';
+
+      opps.forEach((opp, idx) => {
+        const card = document.createElement('div');
+        card.className = 'p-2.5 rounded-2xl bg-black/55 border border-red-400/30 min-w-[130px] flex flex-col gap-1.5';
+        card.innerHTML = `
+          <div class="text-xs font-extrabold text-red-200 truncate">${opp.name}</div>
+          <div class="flex gap-1">${[0,1,2,3].map(() => '<div class="w-5 h-7 rounded card-back"></div>').join('')}</div>
+        `;
+        if (idx % 2 === 0) leftEl.appendChild(card);
+        else rightEl.appendChild(card);
+      });
+
+      const ex = roomState.excludedRank;
+      document.getElementById('excluded-card-badge').textContent = ex ? `الورقة المستبعدة: ${ex.name} (${ex.label})` : 'الورقة المستبعدة: ---';
+      document.getElementById('deck-count-badge').textContent = `الورق المتبقي: ${(roomState.deck || []).length}`;
+
+      const tableEl = document.getElementById('table-cards');
+      tableEl.innerHTML = '';
+      roomState.tableCards.forEach((c, idx) => {
+        const el = renderCardElement(c, selectedTableIdx === idx, false);
+        el.onclick = () => {
+          selectedTableIdx = selectedTableIdx === idx ? null : idx;
+          tryExecuteSwap();
+          renderGame();
+        };
+        tableEl.appendChild(el);
+      });
+
+      const myHand = roomState.hands[clientId] || [];
+      const handEl = document.getElementById('my-hand');
+      handEl.innerHTML = '';
+      myHand.forEach((c, idx) => {
+        const el = renderCardElement(c, selectedHandIdx === idx, false);
+        el.onclick = () => {
+          selectedHandIdx = selectedHandIdx === idx ? null : idx;
+          tryExecuteSwap();
+          renderGame();
+        };
+        handEl.appendChild(el);
+      });
+
+      document.getElementById('my-hand-title').textContent = `ورقك أنت (${mySeat ? mySeat.name : ''}) — الفريق ${myTeam === 'A' ? 'الأول' : 'الثاني'}`;
+      document.getElementById('my-match-hint').textContent = hasFourOfAKind(myHand) ? '🔥 معاك 4 زي بعض! شاور لصحابك!' : '';
+
+      const usedPeek = roomState.teamUsedFriendPeek && roomState.teamUsedFriendPeek[myTeam];
+      const peekBtn = document.getElementById('btn-teammate-hand');
+      peekBtn.disabled = !!usedPeek;
+      document.getElementById('teammate-hand-label').textContent = usedPeek ? 'تم استخدامها للفريق' : 'أشوف ورق صاحبي';
+
+      const voteBanner = document.getElementById('vote-banner');
+      if (roomState.vote && roomState.vote.active) {
+        const vals = Object.values(roomState.vote.votes || {});
+        const y = vals.filter(v => v === 'yes').length;
+        const n = vals.filter(v => v === 'no').length;
+        document.getElementById('vote-tally').textContent = `أيوة: ${y} | لا: ${n}`;
+        voteBanner.classList.remove('hidden');
+      } else {
+        voteBanner.classList.add('hidden');
+      }
+
+      const req = roomState.friendPeekRequest;
+      const approveModal = document.getElementById('modal-teammate-approve');
+      if (req && req.status === 'pending' && req.targetId === clientId) {
+        const requester = roomState.seats.find(s => s.playerId === req.requesterId);
+        document.getElementById('approve-requester-text').textContent = `${requester ? requester.name : 'صاحبك'} يطلب رؤية ورقك لمدة 10 ثواني.`;
+        approveModal.classList.remove('hidden');
+      } else {
+        approveModal.classList.add('hidden');
+      }
+
+      const logEl = document.getElementById('game-log');
+      logEl.innerHTML = (roomState.logs || []).slice(0, 8).map(l => `<div>• ${l}</div>`).join('');
+
+      const resModal = document.getElementById('modal-result');
+      if (roomState.status === 'ended' && roomState.result) {
+        document.getElementById('result-title').textContent = roomState.result.title;
+        document.getElementById('result-reason').textContent = roomState.result.reason;
+        const handsBox = document.getElementById('result-hands');
+        handsBox.innerHTML = roomState.seats.filter(s => s.playerId).map(s => {
+          const h = (roomState.hands[s.playerId] || []).map(c => `${c.rankLabel}${c.symbol}`).join('  ');
+          return `<div class="flex justify-between border-b border-amber-500/15 pb-1"><span><b>${s.name}</b> (فريق ${s.team})</span><span class="font-bold text-amber-300">${h}</span></div>`;
+        }).join('');
+        resModal.classList.remove('hidden');
+      } else {
+        resModal.classList.add('hidden');
+      }
+    }
+
+    function renderAll() {
+      const lobbyEl = document.getElementById('lobby-screen');
+      const gameEl = document.getElementById('game-screen');
+      const leaveBtn = document.getElementById('btn-leave-room');
+
+      if (!roomState) {
+        lobbyEl.classList.remove('hidden');
+        gameEl.classList.add('hidden');
+        leaveBtn.classList.add('hidden');
+        return;
+      }
+
+      leaveBtn.classList.remove('hidden');
+      if (roomState.status === 'lobby') {
+        lobbyEl.classList.remove('hidden');
+        gameEl.classList.add('hidden');
+        renderLobby();
+      } else {
+        lobbyEl.classList.add('hidden');
+        gameEl.classList.remove('hidden');
+        renderGame();
+      }
+    }
+
+    voteTimerInterval = setInterval(() => {
+      if (!roomState || roomState.status !== 'playing') return;
+      const idleMs = Date.now() - (roomState.lastSwapAt || Date.now());
+      if (!roomState.vote && idleMs > 6500) {
+        const next = JSON.parse(JSON.stringify(roomState));
+        next.vote = { active: true, votes: {}, startedAt: Date.now() };
+        next.logs.unshift('توقف التبديل — السيستم أرسل VOTE: حد عايز؟');
+        saveRoomState(next);
+      }
+    }, 1500);
+
+    botInterval = setInterval(() => {
+      if (!roomState || roomState.status !== 'playing') return;
+      const bots = roomState.seats.filter(s => s.isBot && s.playerId);
+      if (!bots.length) return;
+
+      if (Math.random() < 0.35) {
+        const bot = bots[Math.floor(Math.random() * bots.length)];
+        const hand = roomState.hands[bot.playerId];
+        if (!hand || !hand.length) return;
+        const tIdx = Math.floor(Math.random() * 4);
+        const hIdx = Math.floor(Math.random() * hand.length);
+        const tCard = roomState.tableCards[tIdx];
+        if (!tCard) return;
+
+        const next = JSON.parse(JSON.stringify(roomState));
+        const bHand = next.hands[bot.playerId];
+        next.tableCards[tIdx] = bHand[hIdx];
+        bHand[hIdx] = tCard;
+        next.lastSwapAt = Date.now();
+        next.vote = null;
+        next.logs.unshift(`${bot.name} بدّل ورقة من الأرض.`);
+        saveRoomState(next);
+      }
+    }, 4500);
+
+    document.getElementById('btn-create-room').onclick = createRoom;
+    document.getElementById('btn-join-room').onclick = joinRoom;
+    document.getElementById('btn-fill-bots').onclick = fillDemoBots;
+    document.getElementById('btn-start-game').onclick = () => dealGame(false);
+    document.getElementById('btn-new-game').onclick = () => dealGame(false);
+    document.getElementById('btn-new-fora').onclick = () => dealGame(true);
+
+    document.getElementById('btn-copy-code').onclick = () => {
+      if (!roomState) return;
+      const temp = document.createElement('input');
+      temp.value = roomState.code;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast(`تم نسخ الكود ${roomState.code}`, 'win');
+    };
+
+    document.getElementById('btn-leave-room').onclick = () => {
+      roomCode = null;
+      roomState = null;
+      stopFirebaseSync();
+      renderAll();
+    };
+
+    document.getElementById('btn-vote-yes').onclick = () => castVote('yes');
+    document.getElementById('btn-vote-no').onclick = () => castVote('no');
+
+    document.getElementById('btn-kint').onclick = claimKint;
+    document.getElementById('btn-stop').onclick = claimStop;
+    document.getElementById('btn-spy').onclick = openSpyModal;
+    document.getElementById('btn-close-spy').onclick = () => document.getElementById('modal-spy').classList.add('hidden');
+
+    document.getElementById('btn-teammate-hand').onclick = openTeammatePickModal;
+    document.getElementById('btn-close-teammate-pick').onclick = () => document.getElementById('modal-teammate-pick').classList.add('hidden');
+
+    document.getElementById('btn-approve-hand').onclick = () => {
+      if (!roomState || !roomState.friendPeekRequest) return;
+      const next = JSON.parse(JSON.stringify(roomState));
+      next.friendPeekRequest.status = 'approved';
+      next.logs.unshift('تمت الموافقة على رؤية ورق الصاحب لمدة 10 ثواني.');
+      saveRoomState(next);
+      document.getElementById('modal-teammate-approve').classList.add('hidden');
+    };
+
+    document.getElementById('btn-reject-hand').onclick = () => {
+      if (!roomState || !roomState.friendPeekRequest) return;
+      const next = JSON.parse(JSON.stringify(roomState));
+      next.friendPeekRequest.status = 'rejected';
+      next.teamUsedFriendPeek[next.friendPeekRequest.team] = false;
+      next.logs.unshift('تم رفض طلب رؤية الورق — الفرصة ظلت مع الفريق.');
+      saveRoomState(next);
+      document.getElementById('modal-teammate-approve').classList.add('hidden');
+    };
+
+    document.getElementById('btn-close-peek').onclick = () => {
+      clearInterval(peekCountdownInterval);
+      document.getElementById('modal-peek-view').classList.add('hidden');
+    };
+
+    document.getElementById('btn-rules').onclick = () => document.getElementById('modal-rules').classList.remove('hidden');
+    document.getElementById('btn-close-rules').onclick = () => document.getElementById('modal-rules').classList.add('hidden');
+
+    document.getElementById('btn-open-firebase').onclick = () => {
+      document.getElementById('fb-api-key').value = firebaseConfig.apiKey || '';
+      document.getElementById('fb-db-url').value = firebaseConfig.databaseURL || '';
+      document.getElementById('fb-project-id').value = firebaseConfig.projectId || '';
+      document.getElementById('modal-firebase').classList.remove('hidden');
+    };
+    document.getElementById('btn-save-firebase').onclick = () => {
+      const apiKey = document.getElementById('fb-api-key').value.trim();
+      const databaseURL = document.getElementById('fb-db-url').value.trim();
+      const projectId = document.getElementById('fb-project-id').value.trim();
+      if (!databaseURL) return showToast('أدخل databaseURL على الأقل', 'error');
+      firebaseConfig = { ...firebaseConfig, apiKey, databaseURL, projectId };
+      document.getElementById('sync-status').textContent = `Firebase متصل: ${projectId || databaseURL}`;
+      document.getElementById('modal-firebase').classList.add('hidden');
+      if (roomCode) startFirebaseSync(roomCode);
+      showToast('تم تفعيل مزامنة Firebase', 'win');
+    };
+    document.getElementById('btn-clear-firebase').onclick = () => {
+      firebaseConfig = null;
+      stopFirebaseSync();
+      document.getElementById('sync-status').textContent = 'وضع التجربة الفوري (متعدد التبويبات + بوتات)';
+      document.getElementById('modal-firebase').classList.add('hidden');
+      showToast('تم الرجوع للوضع المحلي الفوري', 'info');
+    };
+
+    if (firebaseConfig && firebaseConfig.databaseURL) {
+      document.getElementById('sync-status').textContent = `Firebase متصل: ${firebaseConfig.projectId || firebaseConfig.databaseURL}`;
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
